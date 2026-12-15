@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Lock the Character, Lock the Look.
+"""Lock the Character, Lock the Look — reusable AI video formula.
 
-Writes one dense reusable AI video formula, 1000 characters
-or fewer, to <MAKEFUN_OUTPUT_DIR>/entry.txt (default /output).
+Writes the formula (1000 characters max) to
+<MAKEFUN_OUTPUT_DIR>/entry.txt, default /output.
 """
 
 import os
@@ -29,33 +29,30 @@ TEXT = (
     "into anchors, drop style words."
 )
 
-# Gate: /output/entry.txt must be UTF-8 text of 1 to 1000 characters.
-MIN_TEXT_LENGTH = 1
-MAX_TEXT_LENGTH = 1000
+MIN_CHARS = 1
+MAX_CHARS = 1000
+REQUIRED = ("sheet", "anchors", "negative", "seed", "LoRA",
+            "lip-sync", "upscale", "export")
 
 
-def validate_text(text: str) -> str:
-    """Return text unchanged, or raise if it cannot be scored."""
-    if not MIN_TEXT_LENGTH <= len(text) <= MAX_TEXT_LENGTH:
+def check(text):
+    if not MIN_CHARS <= len(text) <= MAX_CHARS:
         raise ValueError(
-            f"entry text must be {MIN_TEXT_LENGTH}-{MAX_TEXT_LENGTH} "
-            f"characters, got {len(text)}"
-        )
+            "entry must be %d-%d characters, got %d"
+            % (MIN_CHARS, MAX_CHARS, len(text)))
     if not text.strip():
-        raise ValueError("entry must not be only white space")
-    for needle in ("sheet", "anchors", "negative", "seed",
-                   "LoRA", "lip-sync", "upscale", "export"):
-        if needle not in text:
-            raise ValueError(f"missing {needle}")
+        raise ValueError("entry is only white space")
+    missing = [word for word in REQUIRED if word not in text]
+    if missing:
+        raise ValueError("missing: " + ", ".join(missing))
     return text
 
 
-def main() -> None:
-    validate_text(TEXT)
+def main():
+    check(TEXT)
     out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
     out_dir.mkdir(parents=True, exist_ok=True)
-    target = out_dir / "entry.txt"
-    target.write_text(TEXT, encoding="utf-8")
+    (out_dir / "entry.txt").write_text(TEXT, encoding="utf-8")
     print(TEXT)
     print(len(TEXT))
 
